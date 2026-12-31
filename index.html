@@ -247,6 +247,8 @@
   let FRESH_QUESTIONS = [];
   // 維護測試碼（網址 ?test=）：系統維護中帶正確測試碼才放行；每次呼叫 API 都帶上
   const TEST_CODE = new URLSearchParams(location.search).get('test') || '';
+  // 入口統計（網址 ?route=post／top，短期測試用）：開新一輪時存進 state，送憑證時寫入參加記錄 Y 欄；沒帶參數＝空白
+  const ROUTE = (new URLSearchParams(location.search).get('route') || '').trim().toLowerCase().slice(0, 20);
   const STORE_KEY = 'zhiwanQuiz';
   let SECONDS = 15;
   let PRIZE = 10;
@@ -285,8 +287,8 @@
       chatReply: function (seed, questionText, feedbackText, history, userMessage, testCode) {
         call('chatReply', { seed: seed, questionText: questionText, feedbackText: feedbackText, history: history, userMessage: userMessage, testCode: testCode }, CHAT_TIMEOUT_MS);
       },
-      issueCertificate: function (activityCode, answers, testCode) {
-        call('issueCertificate', { activityCode: activityCode, answers: answers, testCode: testCode });
+      issueCertificate: function (activityCode, answers, testCode, route) {
+        call('issueCertificate', { activityCode: activityCode, answers: answers, testCode: testCode, route: route });
       }
     };
     return runner;
@@ -457,7 +459,8 @@
         questions: FRESH_QUESTIONS,
         results: FRESH_QUESTIONS.map(function () { return null; }),
         shown: -1,
-        cert: null
+        cert: null,
+        route: ROUTE // 入口以開始這一輪時的網址為準，中途換連結進來不改
       };
     }
 
@@ -806,7 +809,7 @@
         body.innerHTML = '<div class="final-msg">網路好像不太穩，憑證還沒產生成功</div>' +
           '<button class="btn btn-next" onclick="submitCertificate()">再送一次</button>';
       })
-      .issueCertificate(ACTIVITY, answers, TEST_CODE);
+      .issueCertificate(ACTIVITY, answers, TEST_CODE, state.route || '');
   }
 
   function showCertificate(isRevisit) {
